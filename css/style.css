@@ -1,0 +1,531 @@
+@font-face {
+  font-family: ISPlasma;
+  src: url('../assets/fonts/ISPlasma-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --black: #000;
+  --white: #fff;
+  --grey: #d9d9d9;
+  --cell: 54px;
+  --unit: 54px;
+  --font-family: ISPlasma, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  color: var(--black);
+  background: var(--white);
+  font: 400 18px/1.2 var(--font-family);
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+}
+
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  background: var(--white);
+}
+
+.viewport.is-dragging {
+  cursor: grabbing;
+}
+
+.canvas {
+  position: absolute;
+  width: calc(var(--cell) * 100);
+  height: calc(var(--cell) * 100);
+  transform-origin: 0 0;
+  will-change: transform;
+  background-image: linear-gradient(to right, #00000014 1px, transparent 1px), linear-gradient(to bottom, #00000014 1px, transparent 1px);
+  background-size: var(--cell) var(--cell);
+}
+
+.grid-axis {
+  position: absolute;
+  z-index: 1;
+  background: #000;
+  opacity: .58;
+  pointer-events: none;
+}
+
+.grid-axis-horizontal {
+  width: 100%;
+  height: 1px;
+  left: 0;
+  top: calc(var(--cell) * 50);
+}
+
+.grid-axis-vertical {
+  width: 1px;
+  height: 100%;
+  left: calc(var(--cell) * 50);
+  top: 0;
+}
+
+.site-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.site-marker {
+  position: absolute;
+  display: block;
+  width: calc(var(--cell) + 1px);
+  height: calc(var(--cell) + 1px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--black);
+  border-radius: 0;
+  background: var(--white);
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  will-change: transform;
+  transition: transform .85s cubic-bezier(.65, 0, .35, 1);
+}
+
+.site-marker.no-transition {
+  transition: none;
+}
+
+.site-marker:hover,
+.site-marker:focus-visible {
+  z-index: 2;
+  outline: 2px solid var(--black);
+  outline-offset: 0;
+}
+
+.site-marker.is-selected {
+  z-index: 3;
+  outline: 4px solid var(--black);
+  outline-offset: 0;
+}
+
+.site-marker.is-new {
+  animation: planted 1.2s ease-out;
+}
+
+@keyframes planted {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.site-image {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: block;
+  width: 200%;
+  height: 200%;
+  object-fit: cover;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* ---------- Axis labels + menus ---------- */
+
+.axis-labels {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.axis-label {
+  position: absolute;
+  padding: 3px 6px;
+  background: var(--white);
+  white-space: nowrap;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+  user-select: none;
+}
+
+.axis-label:hover .axis-label-text,
+.axis-label.is-open .axis-label-text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.axis-label-top { transform: translate(-50%, 0); }
+.axis-label-bottom { transform: translate(-50%, -100%); }
+.axis-label-left { transform: translateY(-50%); }
+.axis-label-right { transform: translate(-100%, -50%); }
+
+.axis-menu {
+  position: absolute;
+  z-index: 1;
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.axis-label:hover .axis-menu,
+.axis-label.is-open .axis-menu {
+  display: block;
+}
+
+.axis-menu-before { bottom: 100%; }
+.axis-menu-after { top: 100%; }
+
+.axis-label-top .axis-menu,
+.axis-label-bottom .axis-menu { left: 50%; transform: translateX(-50%); text-align: center; }
+.axis-label-left .axis-menu { left: 0; text-align: left; }
+.axis-label-right .axis-menu { right: 0; text-align: right; }
+
+.axis-menu-item {
+  display: inline-block;
+  padding: 3px 6px;
+  background: var(--white);
+  font-size: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+  opacity: .45;
+}
+
+.axis-menu-item:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- Add button ---------- */
+
+.add-button {
+  position: fixed;
+  z-index: 12;
+  display: grid;
+  place-items: center;
+  width: calc(var(--cell) + 1px);
+  height: calc(var(--cell) + 1px);
+  padding: 0;
+  border: 1px solid var(--black);
+  background: var(--white);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.add-button:hover {
+  color: var(--white);
+  background: var(--black);
+}
+
+/* ---------- Panel: one quadrant of the map ---------- */
+
+.panel {
+  position: fixed;
+  z-index: 10;
+  overflow-y: auto;
+  background-color: var(--white);
+  background-image: linear-gradient(to right, #00000014 1px, transparent 1px), linear-gradient(to bottom, #00000014 1px, transparent 1px);
+  clip-path: inset(0 0 0 0);
+  transition: clip-path .55s cubic-bezier(.65, 0, .35, 1);
+}
+
+/* The quadrant unfolds from the crossing of the axes. */
+.panel[data-quadrant="br"]:not(.is-open) { clip-path: inset(0 100% 100% 0); }
+.panel[data-quadrant="bl"]:not(.is-open) { clip-path: inset(0 0 100% 100%); }
+.panel[data-quadrant="tr"]:not(.is-open) { clip-path: inset(100% 100% 0 0); }
+.panel[data-quadrant="tl"]:not(.is-open) { clip-path: inset(100% 0 0 100%); }
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 16px;
+}
+
+/* Content stays anchored to the axes (one cell away), so it sits on the grid lines. */
+.panel[data-quadrant$="r"] .panel-body { padding-left: var(--cell); }
+.panel[data-quadrant$="l"] .panel-body { padding-right: var(--cell); align-items: flex-end; }
+.panel[data-quadrant^="b"] .panel-body { padding-top: var(--cell); }
+.panel[data-quadrant^="t"] .panel-body { padding-bottom: var(--cell); }
+.panel[data-quadrant^="t"] .sheet { margin-top: auto; }
+
+.sheet {
+  width: calc(var(--cell) * 10);
+}
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+}
+
+.sheet-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+}
+
+.panel-cover {
+  display: block;
+  flex: none;
+  width: calc(var(--cell) * 3 + 1px);
+  height: calc(var(--cell) * 2 + 1px);
+  overflow: hidden;
+  border: 1px solid var(--black);
+  background: var(--white);
+}
+
+.panel-cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.panel-title {
+  margin: 0;
+  padding: 3px 6px 3px 0;
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.panel-link {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.cell-button {
+  height: calc(var(--cell) + 1px);
+  min-width: calc(var(--cell) * 2);
+  padding: 0 12px;
+  border: 1px solid var(--black);
+  background: var(--white);
+  font-size: 14px;
+  text-transform: uppercase;
+}
+
+.cell-button:hover {
+  color: var(--white);
+  background: var(--black);
+}
+
+.cell-button:disabled {
+  opacity: .4;
+  cursor: wait;
+}
+
+
+/* ---------- Grid sliders ---------- */
+
+.grid-sliders {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+
+.grid-slider {
+  position: relative;
+  width: calc(var(--cell) * 10);
+  height: var(--cell);
+  touch-action: none;
+  --line: var(--cell);
+}
+
+.grid-slider.is-editable {
+  cursor: pointer;
+}
+
+.grid-slider.is-editable:focus-visible {
+  outline: none;
+  background: #0000000a;
+}
+
+.grid-slider-pole {
+  position: absolute;
+  top: calc(var(--cell) - 20px);
+  left: 0;
+  font-size: 11px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: #00000073;
+  transition: color .2s;
+  pointer-events: none;
+}
+
+.grid-slider-pole-end {
+  left: auto;
+  right: 0;
+}
+
+.grid-slider-pole.is-active {
+  color: var(--black);
+}
+
+.grid-slider-track {
+  position: absolute;
+  top: var(--line);
+  left: 0;
+  width: calc(var(--cell) * 10 + 1px);
+  height: 1px;
+  background: var(--black);
+  pointer-events: none;
+}
+
+.grid-slider-tick {
+  position: absolute;
+  top: calc(var(--line) - 4px);
+  width: 1px;
+  height: 9px;
+  background: var(--black);
+  pointer-events: none;
+}
+
+.grid-slider-mark {
+  position: absolute;
+  top: var(--line);
+  width: 8px;
+  height: 8px;
+  background: #00000040;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.grid-slider-thumb {
+  position: absolute;
+  z-index: 1;
+  top: var(--line);
+  width: 16px;
+  height: 16px;
+  margin-top: .5px;
+  border: 1px solid var(--black);
+  background: var(--white);
+  transform: translate(-50%, -50%);
+  transition: left .18s cubic-bezier(.65, 0, .35, 1);
+  pointer-events: none;
+}
+
+.grid-slider-thumb.is-set {
+  background: var(--black);
+}
+
+.grid-slider.is-editable:hover .grid-slider-thumb {
+  width: 20px;
+  height: 20px;
+}
+
+.grid-slider.is-dragging .grid-slider-thumb {
+  transition: none;
+}
+
+/* ---------- Form ---------- */
+
+.text-input {
+  display: block;
+  width: calc(var(--cell) * 8);
+  height: calc(var(--cell) + 1px);
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--black);
+  border-radius: 0;
+  background: var(--white);
+  font-size: 14px;
+}
+
+.text-input::placeholder {
+  color: #00000073;
+}
+
+.text-input:read-only {
+  color: #00000099;
+}
+
+.trap {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.form-status {
+  min-height: 1.2em;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .axis-labels { font-size: 12px; }
+  .axis-label { padding-inline: 3px; }
+
+}
+
+/* Link box and Plant share one border; every border falls on a grid line. */
+.sheet {
+  width: calc(var(--cell) * 10 + 1px);
+}
+
+.sheet-form .text-input {
+  flex: none;
+  width: calc(var(--cell) * 8 + 1px);
+}
+
+.sheet-form .sheet-head .cell-button {
+  flex: none;
+  width: calc(var(--cell) * 2 + 1px);
+  min-width: 0;
+  margin-left: -1px;
+}
+
+/* Boxes are one cell + 1px tall (so both borders sit on grid lines);
+   the head gives that pixel back so the sliders below stay on the grid. */
+.sheet-head {
+  margin-bottom: -1px;
+}
+
+/* No browser focus ring on top of the black borders (it read as a second line). */
+.text-input:focus,
+.cell-button:focus,
+.add-button:focus,
+.site-marker:focus {
+  outline: none;
+}
+
+.text-input:focus::placeholder {
+  color: transparent;
+}
