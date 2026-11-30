@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Index of Indexes: a shared map of the spaces that collect the web.">
+  <title>Index of Indexes</title>
+  <link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+  <main class="viewport" id="viewport" aria-label="Index of Indexes map">
+    <div class="canvas" id="canvas">
+      <div class="grid-axis grid-axis-horizontal"></div>
+      <div class="grid-axis grid-axis-vertical"></div>
+      <div class="site-layer" id="sites"></div>
+    </div>
+  </main>
+
+  <div class="axis-labels" aria-label="Axes, hover to change">
+    <div class="axis-label axis-label-top" data-direction="vertical" data-pole="1">
+      <ul class="axis-menu axis-menu-before"></ul><span class="axis-label-text"></span><ul class="axis-menu axis-menu-after"></ul>
+    </div>
+    <div class="axis-label axis-label-bottom" data-direction="vertical" data-pole="0">
+      <ul class="axis-menu axis-menu-before"></ul><span class="axis-label-text"></span><ul class="axis-menu axis-menu-after"></ul>
+    </div>
+    <div class="axis-label axis-label-left" data-direction="horizontal" data-pole="0">
+      <ul class="axis-menu axis-menu-before"></ul><span class="axis-label-text"></span><ul class="axis-menu axis-menu-after"></ul>
+    </div>
+    <div class="axis-label axis-label-right" data-direction="horizontal" data-pole="1">
+      <ul class="axis-menu axis-menu-before"></ul><span class="axis-label-text"></span><ul class="axis-menu axis-menu-after"></ul>
+    </div>
+  </div>
+
+  <button class="add-button" id="add-button" type="button" aria-label="Add a site">+</button>
+
+  <aside class="panel" id="panel" hidden aria-live="polite">
+    <div class="panel-body" id="panel-body"></div>
+  </aside>
+
+  <script src="assets/vendor/xlsx.full.min.js"></script>
+  <script type="module" src="script/script.js"></script>
+</body>
+</html>
